@@ -11,6 +11,7 @@ from aiohttp import web
 from aiohttp.http_exceptions import BadStatusLine
 from WebStreamer.bot import multi_clients, work_loads
 from WebStreamer.server.exceptions import FIleNotFound, InvalidHash
+from WebStreamer.server.landing import render_landing
 from WebStreamer import Var, utils, StartTime, __version__, StreamBot
 
 logger = logging.getLogger("routes")
@@ -19,22 +20,33 @@ logger = logging.getLogger("routes")
 routes = web.RouteTableDef()
 
 @routes.get("/", allow_head=True)
-async def root_route_handler(_):
-    return web.json_response(
-        {
-            "server_status": "running",
-            "uptime": utils.get_readable_time(time.time() - StartTime),
-            "telegram_bot": "@" + StreamBot.username,
-            "connected_bots": len(multi_clients),
-            "loads": dict(
-                ("bot" + str(c + 1), l)
-                for c, (_, l) in enumerate(
-                    sorted(work_loads.items(), key=lambda x: x[1], reverse=True)
-                )
+async def root_route_handler(request):
+    status = {
+        "server_status": "running",
+        "uptime": utils.get_readable_time(time.time() - StartTime),
+        "telegram_bot": "@" + StreamBot.username,
+        "connected_bots": len(multi_clients),
+        "loads": dict(
+            ("bot" + str(c + 1), l)
+            for c, (_, l) in enumerate(
+                sorted(work_loads.items(), key=lambda x: x[1], reverse=True)
+            )
+        ),
+        "version": f"v{__version__}",
+    }
+    # Browsers get the landing page; API clients and probes keep JSON.
+    wants_html = "text/html" in request.headers.get("Accept", "")
+    if wants_html and request.rel_url.query.get("format") != "json":
+        return web.Response(
+            text=render_landing(
+                status["uptime"],
+                StreamBot.username,
+                status["connected_bots"],
+                status["version"],
             ),
-            "version": f"v{__version__}",
-        }
-    )
+            content_type="text/html",
+        )
+    return web.json_response(status)
 
 
 @routes.get(r"/{path:\S+}", allow_head=True)
