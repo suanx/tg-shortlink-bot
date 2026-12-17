@@ -1,0 +1,14 @@
+services:
+  tg-shortlink-bot:
+    image: ghcr.io/suanx/tg-shortlink-bot:latest
+    container_name: tg-shortlink-bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "127.0.0.1:9191:9191"
+    volumes:
+      - bot-sessions:/app/WebStreamer/bot/sessions
+
+volumes:
+  bot-sessions:

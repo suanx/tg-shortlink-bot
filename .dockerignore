@@ -1,0 +1,13 @@
+.git
+.github
+docs
+*.md
+.env
+.venv
+__pycache__
+*.pyc
+*.log
+logs
+sessions
+*.session
+*.session-journal

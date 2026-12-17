@@ -1,0 +1,4 @@
+aiohttp>=3.9,<3.13
+pyrogram==2.0.106
+python-dotenv
+TgCrypto
